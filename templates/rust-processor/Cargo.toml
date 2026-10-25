@@ -1,6 +1,5 @@
 [package]
-# Rename the package together with `FINGERPRINT_LABEL` in src/lib.rs and the
-# plugin `id` in manifest.json — all four places carry the plugin identity.
+# Follow the identity checklist in AGENTS.md when starting a plugin.
 name = "my-processor"
 version = "0.1.0"
 edition = "2024"
@@ -11,12 +10,12 @@ crate-type = ["cdylib"]
 
 [dependencies]
 # Published Guest API: https://crates.io/crates/relune-plugin-sdk
-relune-plugin-sdk = "1.0.2"
+relune-plugin-sdk = "=1.0.2"
 
 [dev-dependencies]
 # Test-only Mock Host runtime. The extra feature is merged into dev builds only;
 # it never leaks into the Wasm guest build.
-relune-plugin-sdk = { version = "1.0.2", features = ["test-support"] }
+relune-plugin-sdk = { version = "=1.0.2", features = ["test-support"] }
 
 [profile.release]
 codegen-units = 1

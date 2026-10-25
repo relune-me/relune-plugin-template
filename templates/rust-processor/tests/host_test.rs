@@ -10,7 +10,10 @@ use relune_plugin_sdk::testing::{
     processor::{CandidateFacts, ProcessRequest, ProcessorError, ProductValue},
 };
 
-fn runtime_and_processor() -> (PluginTestRuntime, relune_plugin_sdk::testing::ProcessorComponent) {
+fn runtime_and_processor() -> (
+    PluginTestRuntime,
+    relune_plugin_sdk::testing::ProcessorComponent,
+) {
     let runtime = PluginTestRuntime::new().expect("test runtime");
     let component = ComponentUnderTest::from_env().expect("RELUNE_PLUGIN_COMPONENT");
     let processor = runtime.load_processor(&component).expect("load processor");
@@ -129,5 +132,32 @@ fn missing_or_whitespace_content_is_invalid_input() {
     {
         ProcessorError::InvalidInput => {}
         other => panic!("expected InvalidInput, got {other:?}"),
+    }
+}
+
+#[test]
+fn invalid_utf8_and_oversized_content_are_rejected() {
+    let (_runtime, processor) = runtime_and_processor();
+    for (content, resource_limit) in [
+        (vec![0xff, 0xfe], false),
+        (vec![b'x'; 1024 * 1024 + 1], true),
+    ] {
+        let host = MockHost::new();
+        host.set_input_content(content);
+        let error = processor
+            .process(&host, &request())
+            .expect("structured response, not a trap")
+            .expect_err("invalid content must be rejected");
+        if resource_limit {
+            assert!(
+                matches!(error, ProcessorError::ResourceLimit),
+                "got {error:?}"
+            );
+        } else {
+            assert!(
+                matches!(error, ProcessorError::InvalidInput),
+                "got {error:?}"
+            );
+        }
     }
 }

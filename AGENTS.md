@@ -1,94 +1,34 @@
-# AGENTS.md — Relune plugin template repository
+# Relune template repository
 
-You are a coding agent starting or maintaining a Relune plugin from one of the templates in
-this repository. This file is the repo map; each template has its own `AGENTS.md` with the
-project-level loop. Read both before making changes.
+This file governs maintenance of the template repository. Each template's
+`AGENTS.md` is the self-contained entry point for agents building plugins; read
+the relevant one before changing its implementation or instructions:
 
-## Repository layout
+- Processor: [templates/rust-processor/AGENTS.md](templates/rust-processor/AGENTS.md).
+- Connector: [templates/rust-connector/AGENTS.md](templates/rust-connector/AGENTS.md).
 
-| Path | Purpose |
-| --- | --- |
-| `templates/rust-processor/` | Processor plugin: UTF-8 text in → paragraph blocks out. |
-| `templates/rust-connector/` | Connector plugin: paginated scan + ranged reads over a host-authorized directory. |
-| `.github/workflows/ci.yml` | CI smoke: build → test → signed-package packaging for both templates. |
-| `README.md` | Human entry point; quick start and layout. |
+## Template maintenance
 
-## Authoritative facts (do not restate or copy them)
+- Keep each template usable after copying only its directory. Project instructions,
+  setup, tests, and ignore rules must travel with it; links to repository ancestors
+  cannot be required for plugin development.
+- Keep contract sources in the published SDK. Templates depend only on public
+  crates.io artifacts and docs.rs; report missing SDK APIs rather than copying
+  schema, WIT, signature fixtures, or canonicalization code into templates.
+- Publishing belongs to the official CLI and Relune services. Keep templates free
+  of upload, marketplace, telemetry, credential handling, and publishing automation.
+- Preserve the SDK and toolchain pins unless an upgrade is requested. Upgrade them
+  together, including the matching CLI installation in CI and project setup docs.
+- Keep project workflows authoritative in each template's `AGENTS.md`; README files
+  introduce the templates and point to those workflows.
 
-- The Relune plugin contract (manifest schema, signature format, WIT worlds) is defined by the
-  published [`relune-plugin-sdk`](https://crates.io/crates/relune-plugin-sdk) release pinned in
-  each template's `Cargo.toml`. The SDK bundles the schema, signature contract, and WIT
-  documents; the `relune-plugin` CLI validates against them.
-- Templates pin: SDK `1.0.2`, manifest `specVersion` `"1.0"`, worlds
-  `relune:client-plugin/processor@1.0.0` and `relune:client-plugin/connector@1.0.0`,
-  Rust toolchain `1.98.1` with target `wasm32-unknown-unknown`, and (via the CLI) the
-  `wasm-tools` component tool at its CLI-pinned version.
-- API and behavior questions are answered by the docs for the pinned version:
-  <https://docs.rs/relune-plugin-sdk>. If docs and code disagree, trust the compiled
-  contract and report the drift.
+## Acceptance
 
-## The loop a fresh plugin project must pass
+For every affected template, follow its build, Mock Host test, and temporary signed
+package workflow. Behavior changes require acceptance assertions in the same change.
+For changes to shared setup or workflows, validate both templates. CI lives in
+`.github/workflows/ci.yml`.
 
-Inside a template copy (each step fails loudly on its own; never skip or fake a step):
-
-```bash
-relune-plugin build          # Rust project → Wasm Component (wasm32-unknown-unknown)
-relune-plugin test           # builds the component, then runs cargo test through the Mock Host Test API
-relune-plugin key generate --out ../<project>-author.key   # once per author identity; keep outside the repo
-relune-plugin package \
-  --manifest manifest.json \
-  --component target/relune-plugin/plugin.wasm \
-  --key ../<project>-author.key \
-  --locale en=locales/en.json \
-  --out ../<project>.relune-plugin \
-  --force
-```
-
-- `relune-plugin test` refuses to report success when no test actually ran. Do not weaken or
-  bypass it; keep `tests/host_test.rs` real.
-- Mock Host tests in the templates are contract-level acceptance for the template behavior.
-  When changing plugin behavior, extend these tests in the same commit.
-- `cargo test` (without the CLI) requires `RELUNE_PLUGIN_COMPONENT` pointing at a freshly
-  built component; the CLI `test` subcommand orchestrates this for you.
-
-## When turning a template into a real plugin
-
-Minimum rename checklist (all four or the contract/graphs will disagree):
-
-1. `Cargo.toml` → `[package] name` and, if you renamed the binary-facing crate, keep
-   `publish = false`.
-2. `src/lib.rs` → the `FINGERPRINT_LABEL` byte string (funnels into the implementation
-   fingerprint; change it when implementation behavior changes in a user-visible way).
-3. `manifest.json` → `id`, `version`, `publisher` (and `releasedAt` for new releases).
-4. `locales/en.json` → user-visible `name`, `description`, and an honest `policy`.
-
-## Rules for agents
-
-- Never copy schema, WIT, signature fixtures, or canonicalization code into a plugin project.
-  The pinned SDK is the only contract source; report missing APIs as SDK gaps instead.
-- Never add upload, marketplace, telemetry, or credential handling to templates.
-  Publishing is performed by the official CLI (`relune-plugin publish`) and Relune's
-  services; templates embed no publishing automation.
-- Keys (`*.key`, PEM files) and signed packages (`*.relune-plugin`) stay outside the project
-  directory; `.gitignore` rejects them as a backstop.
-- Keep the pinned toolchain and SDK versions unless the task explicitly asks for an upgrade,
-  and upgrade both together in one change with `relune-plugin test` green.
-- Keep every template buildable from a cold start with only public artifacts: crates.io,
-  docs.rs, and this repository. Nothing may reach into the private Relune monorepo.
-- Component outputs land under `target/relune-plugin/`; never commit build artifacts or
-  `Cargo.lock` changes unrelated to dependency edits.
-
-## Extending beyond the template baseline
-
-The templates intentionally show only the baseline surface. Deeper host capabilities are all
-lived in the SDK and documented per version at docs.rs — read them there instead of copying
-signatures into docs here:
-
-- **Remote requests** — HTTP fetch through the host with structured, retryable errors.
-- **Media** — pixel-buffer inspection, rendering declared/remote/encoded media.
-- **OCR** — whole-image text recognition through the host.
-- **Embeddings** — contract-typed text and visual embeddings for RAG flows.
-
-Connector-specific extension: multiple directory origins, child-entry listing, delta scans
-(`ScanMode::Delta`), original-target deep links, and remote-backed connectors. All follow the
-same Mock Host mock-and-observe patterns shown in `tests/host_test.rs`.
+Verify template portability from a copy outside this repository when changing
+onboarding, file layout, or context pointers. Keep build artifacts outside commits;
+include `Cargo.lock` changes only when related to dependency edits.

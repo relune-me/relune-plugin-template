@@ -42,7 +42,10 @@ impl Guest for ParagraphProcessor {
         let paragraphs = paragraph_texts(&text);
         host.log(
             LogLevel::Info,
-            &format!("paragraph-processor produced {} paragraph(s)", paragraphs.len()),
+            &format!(
+                "paragraph-processor produced {} paragraph(s)",
+                paragraphs.len()
+            ),
         );
         Ok(blocks_response(
             paragraph_blocks_json(&paragraphs),

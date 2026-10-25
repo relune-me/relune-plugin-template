@@ -12,7 +12,7 @@ use relune_plugin_sdk::guest::connector::{
 };
 
 /// Change this together with the package name in Cargo.toml and the plugin id.
-const FINGERPRINT_LABEL: &[u8] = b"my-connector/0.1.0";
+const FINGERPRINT_LABEL: &[u8] = b"my-connector/0.1.0-snapshot-rescans";
 
 /// Capability id declared for `directoryReadAccess` in manifest.json.
 const ORIGIN_CAPABILITY_ID: &str = "source";
@@ -70,20 +70,15 @@ impl Guest for LocalFolderConnector {
                 is_deleted: false,
             })
             .collect();
-        // A full listing without an incremental anchor is an authoritative
-        // snapshot; an anchored re-scan only reports changes.
-        let mode = if request.last_successful_at_epoch_ms.is_none() {
-            ScanMode::Snapshot
-        } else {
-            ScanMode::Delta
-        };
+        // Every round enumerates the full directory, including rounds with a
+        // previous baseline. Snapshot mode lets the host reconcile removals.
         let progress = match listed.next_cursor {
             Some(cursor) => ScanProgress::More(cursor),
             None => ScanProgress::Complete,
         };
         Ok(ScanPage {
             entries,
-            mode,
+            mode: ScanMode::Snapshot,
             progress,
             candidate_sync_token: None,
         })
@@ -122,7 +117,11 @@ impl Guest for LocalFolderConnector {
         carrier_uri: String,
         _metadata_json: Option<String>,
     ) -> Result<Option<OriginalTarget>, ConnectorError> {
-        if !carrier_uri.starts_with(CARRIER_URI_PREFIX) {
+        if carrier_uri
+            .strip_prefix(CARRIER_URI_PREFIX)
+            .filter(|entry_id| !entry_id.is_empty())
+            .is_none()
+        {
             return Ok(None);
         }
         Ok(Some(OriginalTarget::File(OriginalFileTarget {

@@ -6,7 +6,7 @@
 //! build with that variable exported.
 
 use relune_plugin_sdk::testing::connector::{
-    ContentReadRequest, ConnectorError, HostErrorCode, OriginalTarget, ScanMode, ScanProgress,
+    ConnectorError, ContentReadRequest, HostErrorCode, OriginalTarget, ScanMode, ScanProgress,
     ScanRequest,
 };
 use relune_plugin_sdk::testing::{
@@ -14,7 +14,10 @@ use relune_plugin_sdk::testing::{
     PluginLogLevel, PluginTestRuntime,
 };
 
-fn runtime_and_connector() -> (PluginTestRuntime, relune_plugin_sdk::testing::ConnectorComponent) {
+fn runtime_and_connector() -> (
+    PluginTestRuntime,
+    relune_plugin_sdk::testing::ConnectorComponent,
+) {
     let runtime = PluginTestRuntime::new().expect("test runtime");
     let component = ComponentUnderTest::from_env().expect("RELUNE_PLUGIN_COMPONENT");
     let connector = runtime.load_connector(&component).expect("load connector");
@@ -99,6 +102,7 @@ fn scan_pages_a_large_directory_through_the_host_cursor() {
         .expect("final page");
     assert_eq!(final_page.entries.len(), 1);
     assert_eq!(final_page.entries[0].uri, "source://f064");
+    assert!(matches!(final_page.mode, ScanMode::Snapshot));
     assert!(
         matches!(final_page.progress, ScanProgress::Complete),
         "second page must complete the scan"
@@ -140,6 +144,63 @@ fn read_content_passes_through_ranges_and_eof() {
 }
 
 #[test]
+fn rescan_with_a_baseline_remains_an_authoritative_snapshot() {
+    let (_runtime, connector) = runtime_and_connector();
+    let host = MockHost::new();
+    host.register_directory_origin("source", three_files());
+    let first = connector
+        .scan(&host, &scan_request("{}", None))
+        .expect("call")
+        .expect("initial snapshot");
+    assert_eq!(first.entries.len(), 3);
+
+    host.register_directory_origin(
+        "source",
+        DirectoryOrigin::new().with_entry(DirectoryEntry::file(
+            "a.txt",
+            "a.txt",
+            b"alpha".to_vec(),
+        )),
+    );
+    let mut request = scan_request("{}", None);
+    request.last_successful_at_epoch_ms = Some(1);
+    request.successful_sync_token = Some("previous-baseline".to_owned());
+    let rescan = connector
+        .scan(&host, &request)
+        .expect("call")
+        .expect("rescan");
+    assert!(matches!(rescan.mode, ScanMode::Snapshot));
+    assert!(matches!(rescan.progress, ScanProgress::Complete));
+    assert_eq!(rescan.entries.len(), 1);
+    assert_eq!(rescan.entries[0].uri, "source://a.txt");
+    assert_eq!(rescan.entries[0].fingerprint, first.entries[0].fingerprint);
+}
+
+#[test]
+fn entry_fingerprints_track_metadata_changes() {
+    let (_runtime, connector) = runtime_and_connector();
+    let host = MockHost::new();
+    host.register_directory_origin("source", three_files());
+    let before = connector
+        .scan(&host, &scan_request("{}", None))
+        .expect("call")
+        .expect("snapshot");
+    host.register_directory_origin(
+        "source",
+        DirectoryOrigin::new().with_entry(DirectoryEntry::file(
+            "a.txt",
+            "a.txt",
+            b"longer".to_vec(),
+        )),
+    );
+    let after = connector
+        .scan(&host, &scan_request("{}", None))
+        .expect("call")
+        .expect("snapshot");
+    assert_ne!(before.entries[0].fingerprint, after.entries[0].fingerprint);
+}
+
+#[test]
 fn unauthorized_and_malformed_reads_fail_structurally() {
     let (_runtime, connector) = runtime_and_connector();
 
@@ -160,13 +221,15 @@ fn unauthorized_and_malformed_reads_fail_structurally() {
     // Registered origin, but a carrier URI without the plugin's prefix.
     let host = MockHost::new();
     host.register_directory_origin("source", three_files());
-    match connector
-        .read_content(&host, &read_request("wrong://a.txt", 0, 10))
-        .expect("call")
-        .expect_err("foreign carrier URI must be invalid config")
-    {
-        ConnectorError::InvalidConfig => {}
-        other => panic!("expected InvalidConfig, got {other:?}"),
+    for uri in ["wrong://a.txt", "source://"] {
+        match connector
+            .read_content(&host, &read_request(uri, 0, 10))
+            .expect("call")
+            .expect_err("foreign or empty carrier URI must be invalid config")
+        {
+            ConnectorError::InvalidConfig => {}
+            other => panic!("expected InvalidConfig, got {other:?}"),
+        }
     }
 }
 
@@ -191,4 +254,10 @@ fn resolve_original_target_maps_plugin_carrier_uris() {
         .expect("call")
         .expect("no target");
     assert!(outside.is_none());
+
+    let empty = connector
+        .resolve_original_target("{}", "source://", None)
+        .expect("call")
+        .expect("no target");
+    assert!(empty.is_none());
 }
