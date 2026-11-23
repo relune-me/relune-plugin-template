@@ -25,7 +25,7 @@ jobs:
 
       - name: Install the Relune plugin developer CLI and component tool from crates.io
         run: |
-          cargo install relune-plugin-sdk --version 1.0.2 --locked --features tools
+          cargo install relune-plugin-sdk --version 1.1.0 --locked --features tools
           cargo install wasm-tools --version 1.254.0 --locked
 
       - name: Build the component and run the Mock Host test suite

@@ -9,13 +9,14 @@ Install Rust through rustup, then install the tools matching this project's SDK 
 
 ```bash
 rustup show active-toolchain # installs the toolchain and target from rust-toolchain.toml
-cargo install relune-plugin-sdk --version 1.0.2 --locked --features tools
+cargo install relune-plugin-sdk --version 1.1.0 --locked --features tools
 cargo install wasm-tools --version 1.254.0 --locked
 ```
 
 Use the published SDK as the contract source. Keep its exact dependency pins and
-the Rust toolchain unless an upgrade is requested; upgrade SDK, CLI, and toolchain
-together with the acceptance workflow passing. Use public artifacts only.
+the Rust toolchain unless an upgrade is requested; upgrade SDK, CLI, manifest
+`specVersion`, and toolchain together with the acceptance workflow passing. Use
+public artifacts only.
 
 ## Start a plugin
 
@@ -80,17 +81,19 @@ credential handling, marketplace, or telemetry code to the template.
   `MAX_TEXT_BYTES`. Access files and remote resources through SDK host capabilities.
 - Return structured `ProcessorError` variants. Preserve host errors as
   `ProcessorError::Host`, including their codes and retryability.
-- Contract questions: consult the [SDK 1.0.2 reference](https://docs.rs/relune-plugin-sdk/1.0.2/relune_plugin_sdk/).
+- Contract questions: consult the [SDK 1.1.0 reference](https://docs.rs/relune-plugin-sdk/1.1.0/relune_plugin_sdk/).
   The SDK bundles schema, WIT, and signature contracts; the CLI validates them.
   Keep those sources in the SDK. If docs disagree with the compiled contract,
   trust the compiled contract and report the drift.
 - Adding remote requests, media, OCR, or embeddings: read the relevant capability
-  under the [Guest API](https://docs.rs/relune-plugin-sdk/1.0.2/relune_plugin_sdk/guest/index.html),
-  its manifest declaration in the [bundled contract](https://docs.rs/crate/relune-plugin-sdk/1.0.2/source/),
-  and its [Mock Host source](https://docs.rs/crate/relune-plugin-sdk/1.0.2/source/src/testing/).
+  under the [Guest API](https://docs.rs/relune-plugin-sdk/1.1.0/relune_plugin_sdk/guest/index.html),
+  its manifest declaration in the [bundled contract](https://docs.rs/crate/relune-plugin-sdk/1.1.0/source/),
+  and its [Mock Host source](https://docs.rs/crate/relune-plugin-sdk/1.1.0/source/src/testing/).
   Default rustdoc omits `test-support`; use the published source for that API.
 - Changing products: consult the Guest API's response helpers and
-  [block helpers](https://docs.rs/relune-plugin-sdk/1.0.2/relune_plugin_sdk/guest/blocks/index.html),
-  and align the manifest slots with emitted products.
+  [block helpers](https://docs.rs/relune-plugin-sdk/1.1.0/relune_plugin_sdk/guest/blocks/index.html),
+  and align the manifest slots with emitted products. Emit the `schemaVersion: 3`
+  snapshot through `guest::blocks` (typed `FlowBlock`s plus `snapshot_json`) instead
+  of hand-writing block JSON; the SDK owns and validates the wire format.
 - Changing configuration: consult the bundled manifest schema, align config fields
   with locale entries and capability bindings, and declare their change impact.

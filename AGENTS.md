@@ -18,7 +18,8 @@ the relevant one before changing its implementation or instructions:
 - Publishing belongs to the official CLI and Relune services. Keep templates free
   of upload, marketplace, telemetry, credential handling, and publishing automation.
 - Preserve the SDK and toolchain pins unless an upgrade is requested. Upgrade them
-  together, including the matching CLI installation in CI and project setup docs.
+  together, including each manifest's `specVersion` and world references, the
+  matching CLI installation in CI, and project setup docs.
 - Keep project workflows authoritative in each template's `AGENTS.md`; README files
   introduce the templates and point to those workflows.
 

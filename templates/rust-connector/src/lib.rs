@@ -1,7 +1,7 @@
 //! Connector template: paginated scan + ranged reads over a host-authorized directory.
 //!
 //! The plugin is compiled to a Wasm Component for the contract world
-//! `relune:client-plugin/connector@1.0.0`. Directory access is authorized by the
+//! `relune:client-plugin/connector@1.1.0`. Directory access is authorized by the
 //! host per the manifest's `directoryReadAccess` capability and always flows
 //! through the SDK's Guest API.
 

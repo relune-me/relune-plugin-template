@@ -66,11 +66,18 @@ fn utf8_text_is_split_into_paragraph_blocks() {
         ProductValue::Blocks(json) => json.clone(),
         other => panic!("expected a blocks product, got {other:?}"),
     };
-    assert!(blocks.contains("\"schemaVersion\":2"), "got {blocks}");
-    assert_eq!(blocks.matches("\"kind\":\"PARAGRAPH\"").count(), 2);
+    assert!(blocks.contains("\"schemaVersion\":3"), "got {blocks}");
+    assert_eq!(blocks.matches("\"type\":\"paragraph\"").count(), 2);
     assert!(blocks.contains("\"key\":\"p0\""));
-    assert!(blocks.contains("\"text\":\"First paragraph.\""));
-    assert!(blocks.contains("\"text\":\"Second paragraph.\""));
+    assert!(blocks.contains("\"key\":\"p1\""));
+    assert!(
+        blocks.contains("\"type\":\"text\",\"text\":\"First paragraph.\",\"marks\":[]"),
+        "got {blocks}"
+    );
+    assert!(
+        blocks.contains("\"type\":\"text\",\"text\":\"Second paragraph.\",\"marks\":[]"),
+        "got {blocks}"
+    );
     assert_eq!(response.raw_encoding.as_deref(), Some("UTF-8"));
     assert!(response.child_candidates.is_empty());
 
@@ -90,7 +97,7 @@ fn utf8_text_is_split_into_paragraph_blocks() {
 }
 
 #[test]
-fn quotes_and_backslashes_survive_the_json_escape() {
+fn quotes_and_backslashes_survive_snapshot_encoding() {
     let (_runtime, processor) = runtime_and_processor();
     let host = MockHost::new();
     host.set_input_content(br#"He said "hi" \ now."#.to_vec());

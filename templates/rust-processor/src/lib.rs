@@ -1,16 +1,20 @@
-//! Processor template: UTF-8 plain text in, paragraph blocks out.
+//! Processor template: UTF-8 plain text in, a semantic paragraph snapshot out.
 //!
 //! The plugin is compiled to a Wasm Component for the contract world
-//! `relune:client-plugin/processor@1.0.0` and only ever talks to the host through
+//! `relune:client-plugin/processor@1.1.0` and only ever talks to the host through
 //! the SDK's Guest API — never directly to files, network, or system time.
+
+use std::collections::BTreeSet;
 
 use relune_plugin_sdk::guest::{
     self, Content, Guest, LogLevel, ProcessRequest, ProcessResponse, ProcessorError, Session,
+    blocks,
+    blocks::{FlowBlock, FlowContent, Inline},
     blocks_response, fingerprint_hash, utf8_content_text,
 };
 
 /// Change this together with the package name in Cargo.toml and the plugin id.
-const FINGERPRINT_LABEL: &[u8] = b"my-processor/0.1.0";
+const FINGERPRINT_LABEL: &[u8] = b"my-processor/0.1.0-snapshot-v3";
 
 /// Bound on how much text the plugin reads from the host per call.
 const MAX_TEXT_BYTES: u64 = 1024 * 1024;
@@ -48,7 +52,7 @@ impl Guest for ParagraphProcessor {
             ),
         );
         Ok(blocks_response(
-            paragraph_blocks_json(&paragraphs),
+            paragraph_blocks_json(&paragraphs)?,
             Some("UTF-8".to_owned()),
         ))
     }
@@ -74,38 +78,24 @@ fn paragraph_texts(text: &str) -> Vec<String> {
     paragraphs.into_iter().filter(|p| !p.is_empty()).collect()
 }
 
-/// Emit the SDK block schema (`"schemaVersion":2`) with one PARAGRAPH block per
-/// paragraph — the same shape SDK's `guest::blocks::paragraph_json` emits for a
-/// single block. Text is conservatively JSON-escaped.
-fn paragraph_blocks_json(paragraphs: &[String]) -> String {
-    let mut json = String::from("{\"schemaVersion\":2,\"blocks\":[");
-    for (index, paragraph) in paragraphs.iter().enumerate() {
-        if index > 0 {
-            json.push(',');
-        }
-        let key = format!("p{index}");
-        json.push_str("{\"key\":");
-        append_json_string(&mut json, &key);
-        json.push_str(",\"node\":\"text\",\"kind\":\"PARAGRAPH\",\"text\":");
-        append_json_string(&mut json, paragraph);
-        json.push('}');
-    }
-    json.push_str("]}");
-    json
-}
-
-fn append_json_string(out: &mut String, value: &str) {
-    out.push('"');
-    for ch in value.chars() {
-        match ch {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
-            c => out.push(c),
-        }
-    }
-    out.push('"');
+/// Encode the SDK's semantic snapshot (`"schemaVersion":3`) with one paragraph
+/// block per paragraph. The SDK validates keys and text and owns the wire format;
+/// this plugin only supplies typed blocks.
+fn paragraph_blocks_json(paragraphs: &[String]) -> Result<String, ProcessorError> {
+    let blocks: Vec<FlowBlock> = paragraphs
+        .iter()
+        .enumerate()
+        .map(|(index, paragraph)| {
+            FlowBlock::new(
+                format!("p{index}"),
+                FlowContent::Paragraph {
+                    inlines: vec![Inline::Text {
+                        text: paragraph.clone(),
+                        marks: BTreeSet::new(),
+                    }],
+                },
+            )
+        })
+        .collect();
+    blocks::snapshot_json(&blocks).map_err(|_| ProcessorError::InvalidOutput)
 }

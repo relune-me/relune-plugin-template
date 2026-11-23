@@ -1,7 +1,8 @@
 # Rust processor template
 
-A processor that reads host-supplied UTF-8 text and emits one typed paragraph block
-per paragraph. It demonstrates bounded content reads, logs, and the `blocks` output.
+A processor that reads host-supplied UTF-8 text and emits a `schemaVersion: 3`
+semantic snapshot with one typed paragraph block per paragraph. It demonstrates
+bounded content reads, logs, and the `blocks` output.
 
 Start with [AGENTS.md](AGENTS.md) for setup, the identity checklist, implementation
 rules, tests, and signed-package validation. All required project instructions and

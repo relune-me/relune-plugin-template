@@ -1,5 +1,5 @@
 {
-  "specVersion": "1.0",
+  "specVersion": "1.1",
   "id": "com.example.connector.localfolder",
   "version": "0.1.0",
   "kind": "connector",
@@ -9,7 +9,7 @@
     "name": "Example Plugin Authors",
     "supportContact": "support@example.com"
   },
-  "releasedAt": "2026-10-18T00:00:00Z",
+  "releasedAt": "2026-11-19T00:00:00Z",
   "configSchema": {
     "type": "object",
     "required": ["folder"],
