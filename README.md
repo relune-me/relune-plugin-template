@@ -18,9 +18,9 @@ cp -R templates/rust-processor ../my-plugin
 cd ../my-plugin
 ```
 
-Follow the copied `AGENTS.md` for tool installation, renaming, implementation,
-testing, and temporary signed-package validation. The copied directory includes
-everything needed from this repository, including its own `.gitignore`.
+Follow the copied `AGENTS.md` to set up tools, rename the project, implement the
+plugin and run `scripts/check-plugin`. The copied directory includes the check
+script and its own `.gitignore`.
 
 Templates use the published SDK from crates.io and pin their SDK and Rust toolchain
 in project configuration. The SDK is the source for schema, WIT, and signature
@@ -29,17 +29,6 @@ extension pointers in each project's `AGENTS.md` target the matching SDK version
 
 ## Publishing
 
-Release packages use the author's designated signing key. Keep keys, passphrases,
-and signed packages outside the project directory. Temporary smoke keys validate
-packaging and are discarded after validation.
-
-Publishing is a separate author action through the official CLI:
-
-```bash
-relune-plugin publish ../my-plugin.relune-plugin
-```
-
-The first publication signs the author in through the browser and binds plugin
-ownership to the signing key. Reuse that key for later releases. Consult the
-installed CLI's `publish --help` and `auth --help` for account management. Templates
-and CI contain no publishing automation.
+For authorized publication, follow the [SDK release commands](https://docs.rs/crate/relune-plugin-sdk/1.1.0/source/README.md)
+using the author's designated signing key and account. The template check uses a
+disposable key for package validation.

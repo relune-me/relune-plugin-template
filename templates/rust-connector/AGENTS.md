@@ -5,7 +5,8 @@ point for developing a plugin from the template; it requires no parent repositor
 
 ## Setup
 
-Install Rust through rustup, then install the tools matching this project's SDK pin:
+From the project directory, use rustup and install `jq`. Install the CLI and
+component tool matching this project's SDK pin.
 
 ```bash
 rustup show active-toolchain # installs the toolchain and target from rust-toolchain.toml
@@ -13,16 +14,16 @@ cargo install relune-plugin-sdk --version 1.1.0 --locked --features tools
 cargo install wasm-tools --version 1.254.0 --locked
 ```
 
-Use the published SDK as the contract source. Keep its exact dependency pins and
-the Rust toolchain unless an upgrade is requested; upgrade SDK, CLI, manifest
-`specVersion`, and toolchain together with the acceptance workflow passing. Use
-public artifacts only.
+`scripts/check-plugin` resolves Cargo through rustup. For manual commands, if
+`cargo fmt` cannot find `fmt`, put the directory from `rustup which cargo` first
+on `PATH`. Use the pinned published SDK for Rust APIs, WIT and schemas.
 
 ## Start a plugin
 
 Before implementing a new plugin, update all identity surfaces:
 
-1. `Cargo.toml`: package name and version; retain `publish = false`.
+1. Update the package name and version in `Cargo.toml` and keep `publish = false`.
+   Let Cargo update `Cargo.lock` during the first test run and review the diff.
 2. `src/lib.rs`: a unique `FINGERPRINT_LABEL` for the implementation.
 3. `manifest.json`: id, version, publisher, and release timestamp.
 4. `locales/en.json`: name, description, and an accurate data-access policy.
@@ -36,44 +37,18 @@ Before implementing a new plugin, update all identity surfaces:
    the implementation, including configuration change impact and data-access policy.
 3. Change `FINGERPRINT_LABEL` for user-visible implementation changes; keep it stable
    otherwise. Its hash is configuration-independent and stable across restarts.
-4. Run `cargo fmt --check`, `relune-plugin build`, and `relune-plugin test`.
-   Tests must actually run and pass; retain meaningful Mock Host assertions.
-5. Complete the temporary package smoke below. Report test results and any blocked
-   checks accurately; a blocked check does not satisfy acceptance.
-
-Direct `cargo test` requires `RELUNE_PLUGIN_COMPONENT` pointing to a freshly built
-component; prefer `relune-plugin test`, which orchestrates the build and tests.
-
-## Package smoke and release
-
-For acceptance, use a disposable, unencrypted smoke key outside the project:
+4. For a focused change, run `relune-plugin test --test host_test --filter <name>`.
+5. Before delivery, run the same check as template CI.
 
 ```bash
-(
-set -eu
-smoke_dir=$(mktemp -d "${TMPDIR:-/tmp}/relune-connector-smoke.XXXXXX")
-relune-plugin key generate --out "$smoke_dir/smoke.key" --insecure-no-password
-relune-plugin package \
-  --manifest manifest.json \
-  --component target/relune-plugin/plugin.wasm \
-  --key "$smoke_dir/smoke.key" \
-  --locale en=locales/en.json \
-  --out "$smoke_dir/smoke.relune-plugin"
-test -s "$smoke_dir/smoke.relune-plugin"
-rm "$smoke_dir/smoke.key" "$smoke_dir/smoke.relune-plugin"
-rmdir "$smoke_dir"
-)
+scripts/check-plugin
 ```
 
-Run these commands in order, stopping on failure. A successful package command and
-nonempty package complete the smoke. Remove these temporary files after inspection
-if a command fails. Smoke packages are disposable validation artifacts.
+The check passes after formatting, real-component Mock Host tests and signing a
+temporary package with every locale declared in `manifest.json`. Report the
+executed tests and any blocked checks.
 
-For a release, reuse the author's designated signing key and keep keys, passphrases,
-and packages outside the project. First publication binds ownership to that key.
-Encrypted keys support `--passphrase-env <VAR>` for automated input. Publishing is
-a separate author action through the official CLI; add no publishing automation,
-credential handling, marketplace, or telemetry code to the template.
+For authorized publication, use the [SDK release commands](https://docs.rs/crate/relune-plugin-sdk/1.1.0/source/README.md).
 
 ## Implementation rules and references
 
@@ -98,9 +73,8 @@ credential handling, marketplace, or telemetry code to the template.
   [Connector Guest API](https://docs.rs/relune-plugin-sdk/1.1.0/relune_plugin_sdk/guest/connector/index.html)
   and [Test API source](https://docs.rs/crate/relune-plugin-sdk/1.1.0/source/src/testing/).
   Default rustdoc omits `test-support`; use the published source for that API.
-- Adding remote requests, media, OCR, or embeddings: read the relevant capability
-  under the [Guest API](https://docs.rs/relune-plugin-sdk/1.1.0/relune_plugin_sdk/guest/index.html),
-  its declaration in the [bundled manifest contract](https://docs.rs/crate/relune-plugin-sdk/1.1.0/source/),
-  and the Test API source linked above.
+- Adding remote requests: read `httpAccess` in the [manifest schema](https://docs.rs/crate/relune-plugin-sdk/1.1.0/source/schema/plugin-manifest.schema.json),
+  the [shared WIT](https://docs.rs/crate/relune-plugin-sdk/1.1.0/source/wit/host-common.wit)
+  and the [Remote Mock](https://docs.rs/crate/relune-plugin-sdk/1.1.0/source/src/testing/host/remote.rs).
 - Changing configuration: consult the bundled manifest schema, align config fields
   with locale entries and capability bindings, and declare their change impact.

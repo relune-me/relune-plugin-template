@@ -20,15 +20,15 @@ the relevant one before changing its implementation or instructions:
 - Preserve the SDK and toolchain pins unless an upgrade is requested. Upgrade them
   together, including each manifest's `specVersion` and world references, the
   matching CLI installation in CI, and project setup docs.
-- Keep project workflows authoritative in each template's `AGENTS.md`; README files
-  introduce the templates and point to those workflows.
+- Keep each template's `AGENTS.md` as its development entry. CI runs the same
+  `scripts/check-plugin` shipped with each standalone copy. Keep the two script
+  copies in sync when changing their shared workflow.
 
 ## Acceptance
 
-For every affected template, follow its build, Mock Host test, and temporary signed
-package workflow. Behavior changes require acceptance assertions in the same change.
-For changes to shared setup or workflows, validate both templates. CI lives in
-`.github/workflows/ci.yml`.
+Run `scripts/check-plugin` from each affected standalone copy. Behavior changes
+require acceptance assertions in the same change. For shared setup or workflow
+changes, validate both copies. See [CI](.github/workflows/ci.yml).
 
 Verify template portability from a copy outside this repository when changing
 onboarding, file layout, or context pointers. Keep build artifacts outside commits;

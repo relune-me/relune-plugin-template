@@ -28,26 +28,6 @@ jobs:
           cargo install relune-plugin-sdk --version 1.1.0 --locked --features tools
           cargo install wasm-tools --version 1.254.0 --locked
 
-      - name: Build the component and run the Mock Host test suite
+      - name: Check formatting, real-component tests and signed packaging
         working-directory: ${{ runner.temp }}/${{ matrix.template }}
-        run: |
-          cargo fmt --check
-          relune-plugin build
-          relune-plugin test
-
-      - name: Signature smoke — fresh key, signed package, artifact sanity
-        working-directory: ${{ runner.temp }}/${{ matrix.template }}
-        env:
-          KEY_PATH: ${{ runner.temp }}/${{ matrix.template }}-author.key
-          PACKAGE_PATH: ${{ runner.temp }}/${{ matrix.template }}.relune-plugin
-        run: |
-          relune-plugin key generate --out "$KEY_PATH" --insecure-no-password
-          relune-plugin package \
-            --manifest manifest.json \
-            --component target/relune-plugin/plugin.wasm \
-            --key "$KEY_PATH" \
-            --locale en=locales/en.json \
-            --out "$PACKAGE_PATH" \
-            --force
-          test -s "$PACKAGE_PATH" || { echo "signed package missing or empty"; exit 1; }
-          rm -f "$KEY_PATH" "$PACKAGE_PATH"
+        run: scripts/check-plugin

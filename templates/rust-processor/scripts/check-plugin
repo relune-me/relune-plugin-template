@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+cargo_path=$(rustup which cargo)
+export PATH="${cargo_path%/*}:$PATH"
+
+locales=$(jq -er '.locales[]' manifest.json)
+locale_args=()
+while IFS= read -r locale; do
+  locale_args+=(--locale "$locale=locales/$locale.json")
+done <<< "$locales"
+
+smoke_dir=$(mktemp -d "${TMPDIR:-/tmp}/relune-plugin-smoke.XXXXXX")
+cleanup() {
+  rm -f "$smoke_dir/smoke.key" "$smoke_dir/smoke.relune-plugin"
+  rmdir "$smoke_dir"
+}
+trap cleanup EXIT
+
+cargo fmt --check
+relune-plugin test
+relune-plugin key generate --out "$smoke_dir/smoke.key" --insecure-no-password
+relune-plugin package \
+  --manifest manifest.json \
+  --component target/relune-plugin/plugin.wasm \
+  --key "$smoke_dir/smoke.key" \
+  --out "$smoke_dir/smoke.relune-plugin" \
+  "${locale_args[@]}"
+test -s "$smoke_dir/smoke.relune-plugin"
