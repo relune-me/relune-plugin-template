@@ -670,9 +670,9 @@ dependencies = [
 
 [[package]]
 name = "relune-plugin-sdk"
-version = "1.1.0"
+version = "1.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "699561bf7145a51a63c0a3b7ca60c5dea2d94912f68ee471b5548c43641e8c1e"
+checksum = "65c9818175d949dd609539a144abf0f1d99793dfaf8ea06b74125b749b63637b"
 dependencies = [
  "uriparse",
  "wasmtime",
