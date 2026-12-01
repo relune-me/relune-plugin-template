@@ -10,7 +10,7 @@ component tool matching this project's SDK pin.
 
 ```bash
 rustup show active-toolchain # installs the toolchain and target from rust-toolchain.toml
-cargo install relune-plugin-sdk --version 1.1.1 --locked --features tools
+cargo install relune-plugin-sdk --version 1.1.3 --locked --features tools
 cargo install wasm-tools --version 1.254.0 --locked
 ```
 
@@ -48,7 +48,7 @@ The check passes after formatting, real-component Mock Host tests and signing a
 temporary package with every locale declared in `manifest.json`. Report the
 executed tests and any blocked checks.
 
-For authorized publication, use the [SDK release commands](https://docs.rs/crate/relune-plugin-sdk/1.1.1/source/README.md).
+For authorized publication, use the [SDK release commands](https://docs.rs/crate/relune-plugin-sdk/1.1.3/source/README.md).
 
 ## Implementation rules and references
 
@@ -56,18 +56,18 @@ For authorized publication, use the [SDK release commands](https://docs.rs/crate
   `MAX_TEXT_BYTES`. Access files and remote resources through SDK host capabilities.
 - Return structured `ProcessorError` variants. Preserve host errors as
   `ProcessorError::Host`, including their codes and retryability.
-- Contract questions: consult the [SDK 1.1.1 reference](https://docs.rs/relune-plugin-sdk/1.1.1/relune_plugin_sdk/).
+- Contract questions: consult the [SDK 1.1.3 reference](https://docs.rs/relune-plugin-sdk/1.1.3/relune_plugin_sdk/).
   The SDK bundles schema, WIT, and signature contracts; the CLI validates them.
   Keep those sources in the SDK. If docs disagree with the compiled contract,
   trust the compiled contract and report the drift.
-- Adding remote requests, media, OCR or embeddings: read the [manifest schema](https://docs.rs/crate/relune-plugin-sdk/1.1.1/source/schema/plugin-manifest.schema.json),
-  [Processor WIT](https://docs.rs/crate/relune-plugin-sdk/1.1.1/source/wit/processor.wit),
-  [shared WIT](https://docs.rs/crate/relune-plugin-sdk/1.1.1/source/wit/host-common.wit)
-  and the [Mock Host capability sources](https://docs.rs/crate/relune-plugin-sdk/1.1.1/source/src/testing/host/).
+- Adding remote requests, media, OCR or embeddings: read the [manifest schema](https://docs.rs/crate/relune-plugin-sdk/1.1.3/source/schema/plugin-manifest.schema.json),
+  [Processor WIT](https://docs.rs/crate/relune-plugin-sdk/1.1.3/source/wit/processor.wit),
+  [shared WIT](https://docs.rs/crate/relune-plugin-sdk/1.1.3/source/wit/host-common.wit)
+  and the [Mock Host capability sources](https://docs.rs/crate/relune-plugin-sdk/1.1.3/source/src/testing/host/).
   The published source includes the `test-support` APIs.
   Default rustdoc omits `test-support`; use the published source for that API.
 - Changing products: consult the Guest API's response helpers and
-  [block helpers](https://docs.rs/relune-plugin-sdk/1.1.1/relune_plugin_sdk/guest/blocks/index.html),
+  [block helpers](https://docs.rs/relune-plugin-sdk/1.1.3/relune_plugin_sdk/guest/blocks/index.html),
   and align the manifest slots with emitted products. Emit the `schemaVersion: 3`
   snapshot through `guest::blocks` (typed `FlowBlock`s plus `snapshot_json`) instead
   of hand-writing block JSON; the SDK owns and validates the wire format.

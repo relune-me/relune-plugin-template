@@ -10,7 +10,7 @@ component tool matching this project's SDK pin.
 
 ```bash
 rustup show active-toolchain # installs the toolchain and target from rust-toolchain.toml
-cargo install relune-plugin-sdk --version 1.1.1 --locked --features tools
+cargo install relune-plugin-sdk --version 1.1.3 --locked --features tools
 cargo install wasm-tools --version 1.254.0 --locked
 ```
 
@@ -48,7 +48,7 @@ The check passes after formatting, real-component Mock Host tests and signing a
 temporary package with every locale declared in `manifest.json`. Report the
 executed tests and any blocked checks.
 
-For authorized publication, use the [SDK release commands](https://docs.rs/crate/relune-plugin-sdk/1.1.1/source/README.md).
+For authorized publication, use the [SDK release commands](https://docs.rs/crate/relune-plugin-sdk/1.1.3/source/README.md).
 
 ## Implementation rules and references
 
@@ -65,16 +65,16 @@ For authorized publication, use the [SDK release commands](https://docs.rs/crate
   use dedicated variants for plugin-domain errors.
 - Use the same carrier URI prefix in scan, read, and target resolution. Reject empty
   ids on reads; return no original target for foreign or empty carrier URIs.
-- Contract questions: consult the [SDK 1.1.1 reference](https://docs.rs/relune-plugin-sdk/1.1.1/relune_plugin_sdk/).
+- Contract questions: consult the [SDK 1.1.3 reference](https://docs.rs/relune-plugin-sdk/1.1.3/relune_plugin_sdk/).
   The SDK bundles schema, WIT, and signature contracts; the CLI validates them.
   Keep those sources in the SDK. If docs disagree with the compiled contract,
   trust the compiled contract and report the drift.
 - Adding origins, child listing, delta scans, or original targets: read the
-  [Connector Guest API](https://docs.rs/relune-plugin-sdk/1.1.1/relune_plugin_sdk/guest/connector/index.html)
-  and [Test API source](https://docs.rs/crate/relune-plugin-sdk/1.1.1/source/src/testing/).
+  [Connector Guest API](https://docs.rs/relune-plugin-sdk/1.1.3/relune_plugin_sdk/guest/connector/index.html)
+  and [Test API source](https://docs.rs/crate/relune-plugin-sdk/1.1.3/source/src/testing/).
   Default rustdoc omits `test-support`; use the published source for that API.
-- Adding remote requests: read `httpAccess` in the [manifest schema](https://docs.rs/crate/relune-plugin-sdk/1.1.1/source/schema/plugin-manifest.schema.json),
-  the [shared WIT](https://docs.rs/crate/relune-plugin-sdk/1.1.1/source/wit/host-common.wit)
-  and the [Remote Mock](https://docs.rs/crate/relune-plugin-sdk/1.1.1/source/src/testing/host/remote.rs).
+- Adding remote requests: read `httpAccess` in the [manifest schema](https://docs.rs/crate/relune-plugin-sdk/1.1.3/source/schema/plugin-manifest.schema.json),
+  the [shared WIT](https://docs.rs/crate/relune-plugin-sdk/1.1.3/source/wit/host-common.wit)
+  and the [Remote Mock](https://docs.rs/crate/relune-plugin-sdk/1.1.3/source/src/testing/host/remote.rs).
 - Changing configuration: consult the bundled manifest schema, align config fields
   with locale entries and capability bindings, and declare their change impact.

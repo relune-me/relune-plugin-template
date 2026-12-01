@@ -29,6 +29,6 @@ extension pointers in each project's `AGENTS.md` target the matching SDK version
 
 ## Publishing
 
-For authorized publication, follow the [SDK release commands](https://docs.rs/crate/relune-plugin-sdk/1.1.1/source/README.md)
+For authorized publication, follow the [SDK release commands](https://docs.rs/crate/relune-plugin-sdk/1.1.3/source/README.md)
 using the author's designated signing key and account. The template check uses a
 disposable key for package validation.
