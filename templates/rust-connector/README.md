@@ -1,7 +1,7 @@
 # Rust connector template
 
 A connector that enumerates a host-authorized directory with paginated snapshots,
-serves ranged content reads, and resolves its carrier URIs to file targets. Every
+streams each file in bounded chunks, and resolves its carrier URIs to file targets. Every
 scan round is a snapshot, including rescans after a previous successful scan.
 
 Start with [AGENTS.md](AGENTS.md) for setup, the identity checklist, implementation

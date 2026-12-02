@@ -1,4 +1,4 @@
-//! Connector template: paginated scan + ranged reads over a host-authorized directory.
+//! Connector template: paginated scan and streamed reads over a host-authorized directory.
 //!
 //! The plugin is compiled to a Wasm Component for the contract world
 //! `relune:client-plugin/connector@1.1.0`. Directory access is authorized by the
@@ -6,13 +6,13 @@
 //! through the SDK's Guest API.
 
 use relune_plugin_sdk::guest::connector::{
-    self, ConnectorError, ContentChunk, ContentReadRequest, Guest, HostError, LogLevel,
-    OriginalFileTarget, OriginalTarget, ScanEntry, ScanMode, ScanPage, ScanProgress, ScanRequest,
-    Session, fingerprint_hash,
+    self, ConnectorError, ContentOutput, ContentReadRequest, Guest, HostError, LogLevel,
+    MAX_CONTENT_CHUNK_BYTES, OriginalFileTarget, OriginalTarget, ScanEntry, ScanMode, ScanPage,
+    ScanProgress, ScanRequest, Session, fingerprint_hash,
 };
 
 /// Change this together with the package name in Cargo.toml and the plugin id.
-const FINGERPRINT_LABEL: &[u8] = b"my-connector/0.1.0-snapshot-rescans";
+const FINGERPRINT_LABEL: &[u8] = b"my-connector/0.1.0-streamed-reads";
 
 /// Capability id declared for `directoryReadAccess` in manifest.json.
 const ORIGIN_CAPABILITY_ID: &str = "source";
@@ -87,29 +87,39 @@ impl Guest for LocalFolderConnector {
     fn read_content(
         host: &Session,
         request: ContentReadRequest,
-    ) -> Result<ContentChunk, ConnectorError> {
+        output: &ContentOutput,
+    ) -> Result<(), ConnectorError> {
         let entry_id = request
             .carrier_uri
             .strip_prefix(CARRIER_URI_PREFIX)
             .filter(|entry_id| !entry_id.is_empty())
             .ok_or(ConnectorError::InvalidConfig)?;
-        host.log(
-            LogLevel::Debug,
-            &format!(
-                "local-folder-connector read '{entry_id}' offset={} max-bytes={}",
-                request.offset, request.max_bytes,
-            ),
-        );
         let origin = host
             .open_read_origin(ORIGIN_CAPABILITY_ID)
             .map_err(map_host_error)?;
-        let content = origin
-            .read(entry_id, request.offset, request.max_bytes)
-            .map_err(map_host_error)?;
-        Ok(ContentChunk {
-            bytes: content.bytes,
-            is_last: content.is_last,
-        })
+        let mut offset = 0;
+        loop {
+            let remaining = request.max_bytes - offset;
+            // Directory reads require a positive size, including an EOF check at zero budget.
+            let read_size = remaining.clamp(1, u64::from(MAX_CONTENT_CHUNK_BYTES)) as u32;
+            let chunk = origin
+                .read(entry_id, offset, read_size)
+                .map_err(map_host_error)?;
+            let size = chunk.bytes.len() as u64;
+            if size > remaining {
+                return Err(ConnectorError::ResourceLimit);
+            }
+            if size == 0 && !chunk.is_last {
+                return Err(ConnectorError::MalformedContent);
+            }
+            if size > 0 {
+                output.write(&chunk.bytes).map_err(map_host_error)?;
+                offset += size;
+            }
+            if chunk.is_last {
+                return Ok(());
+            }
+        }
     }
 
     fn resolve_original_target(

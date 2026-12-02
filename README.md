@@ -7,7 +7,7 @@ agents and Mock Host acceptance tests over a real compiled WebAssembly component
 | Template | Behavior | Development instructions |
 | --- | --- | --- |
 | [Rust processor](templates/rust-processor/) | Host-supplied UTF-8 text → paragraph blocks | [Processor AGENTS.md](templates/rust-processor/AGENTS.md) |
-| [Rust connector](templates/rust-connector/) | Paginated directory snapshots and ranged reads | [Connector AGENTS.md](templates/rust-connector/AGENTS.md) |
+| [Rust connector](templates/rust-connector/) | Paginated directory snapshots and streamed file reads | [Connector AGENTS.md](templates/rust-connector/AGENTS.md) |
 
 ## Start a project
 
@@ -29,6 +29,6 @@ extension pointers in each project's `AGENTS.md` target the matching SDK version
 
 ## Publishing
 
-For authorized publication, follow the [SDK release commands](https://docs.rs/crate/relune-plugin-sdk/1.1.3/source/README.md)
+For authorized publication, follow the [SDK release commands](https://docs.rs/crate/relune-plugin-sdk/1.1.4/source/README.md)
 using the author's designated signing key and account. The template check uses a
 disposable key for package validation.

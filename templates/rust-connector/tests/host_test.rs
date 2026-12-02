@@ -33,11 +33,10 @@ fn scan_request(config: &str, resume_cursor: Option<String>) -> ScanRequest {
     }
 }
 
-fn read_request(carrier_uri: &str, offset: u64, max_bytes: u32) -> ContentReadRequest {
+fn read_request(carrier_uri: &str, max_bytes: u64) -> ContentReadRequest {
     ContentReadRequest {
         config_json: "{}".to_owned(),
         carrier_uri: carrier_uri.to_owned(),
-        offset,
         max_bytes,
     }
 }
@@ -123,24 +122,60 @@ fn scan_pages_a_large_directory_through_the_host_cursor() {
 }
 
 #[test]
-fn read_content_passes_through_ranges_and_eof() {
+fn read_content_streams_the_whole_file_in_bounded_directory_reads() {
     let (_runtime, connector) = runtime_and_connector();
     let host = MockHost::new();
-    host.register_directory_origin("source", three_files());
-
-    let tail = connector
-        .read_content(&host, &read_request("source://a.txt", 1, 4096))
+    let limit = relune_plugin_sdk::testing::MAX_DIRECTORY_CHUNK_BYTES;
+    let bytes: Vec<u8> = (0..limit + 17).map(|i| (i % 251) as u8).collect();
+    host.register_directory_origin(
+        "source",
+        DirectoryOrigin::new().with_entry(DirectoryEntry::file("file", "file", bytes.clone())),
+    );
+    let result = connector
+        .read_content(&host, &read_request("source://file", bytes.len() as u64))
         .expect("call")
-        .expect("tail chunk");
-    assert_eq!(tail.bytes, b"lpha");
-    assert!(tail.is_last);
+        .expect("full file at exact budget");
+    assert_eq!(result, bytes);
+    let reads: Vec<_> = host
+        .directory_calls()
+        .into_iter()
+        .filter_map(|call| match call {
+            DirectoryCall::Read {
+                offset, max_bytes, ..
+            } => Some((offset, max_bytes)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(reads, [(0, limit), (u64::from(limit), 17)]);
+    assert!(matches!(
+        connector
+            .read_content(&host, &read_request("source://file", u64::from(limit)))
+            .expect("call"),
+        Err(ConnectorError::ResourceLimit)
+    ));
+}
 
-    let eof = connector
-        .read_content(&host, &read_request("source://a.txt", 5, 10))
-        .expect("call")
-        .expect("eof chunk");
-    assert!(eof.bytes.is_empty());
-    assert!(eof.is_last);
+#[test]
+fn zero_budget_accepts_only_an_empty_file() {
+    let (_runtime, connector) = runtime_and_connector();
+    let host = MockHost::new();
+    host.register_directory_origin(
+        "source",
+        three_files().with_entry(DirectoryEntry::file("empty", "empty", Vec::new())),
+    );
+    assert!(
+        connector
+            .read_content(&host, &read_request("source://empty", 0))
+            .expect("call")
+            .expect("empty file")
+            .is_empty()
+    );
+    assert!(matches!(
+        connector
+            .read_content(&host, &read_request("source://a.txt", 0))
+            .expect("call"),
+        Err(ConnectorError::ResourceLimit)
+    ));
 }
 
 #[test]
@@ -223,7 +258,7 @@ fn unauthorized_and_malformed_reads_fail_structurally() {
     host.register_directory_origin("source", three_files());
     for uri in ["wrong://a.txt", "source://"] {
         match connector
-            .read_content(&host, &read_request(uri, 0, 10))
+            .read_content(&host, &read_request(uri, 10))
             .expect("call")
             .expect_err("foreign or empty carrier URI must be invalid config")
         {
